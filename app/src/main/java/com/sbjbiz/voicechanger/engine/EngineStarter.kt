@@ -42,7 +42,13 @@ object EngineStarter {
             append("VC_HEAR=${if (Prefs.hear(app)) 1 else 0} ")
             append("VC_ON=${if (Prefs.on(app)) 1 else 0} ")
             append("CLASSPATH=$DEVICE_JAR setsid nohup app_process / \${P}.engine.Main ${EngineClient.PORT} ")
-            append("< /dev/null > $LOG 2>&1 & echo launched")
+            append("< /dev/null > $LOG 2>&1 & echo launched; ")
+            // Stays connected while the engine comes up, then reports what
+            // happened, so a failed start says why.
+            append("sleep 2; ")
+            append("echo \"engine process: \$(pgrep -f 'voicechanger[.]engine' >/dev/null && echo running || echo gone)\"; ")
+            append("echo '-- engine log:'; tail -n 8 $LOG; ")
+            append("echo '-- system log:'; logcat -d -t 600 2>/dev/null | grep -iE 'voicechanger|scrcpy|AndroidRuntime|app_process' | tail -n 10")
         }
         val out = Adb.run(app, command).getOrElse { error ->
             if (error is com.sbjbiz.voicechanger.adb.PairingLost) com.sbjbiz.voicechanger.Pairing.lost(app)
@@ -56,14 +62,12 @@ object EngineStarter {
             }
             return Result.failure(IllegalStateException(why))
         }
-        repeat(60) {
+        repeat(52) {
             delay(250)
             if (EngineClient.current(app)) return Result.success(Unit)
         }
-        val log = Adb.run(app, "tail -n 12 $LOG").getOrDefault("").trim()
-        return Result.failure(
-            IllegalStateException("The engine did not start. Its log: ${log.ifEmpty { "empty" }}"),
-        )
+        val report = out.substringAfter("launched").trim()
+        return Result.failure(IllegalStateException("The engine did not start.\n$report"))
     }
 
     /** Stops the engine; the mic and the voice are released with it. */
