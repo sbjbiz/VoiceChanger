@@ -18,7 +18,7 @@ object EngineStarter {
     private const val ASSET = "voicechanger-engine.jar"
     private const val DEVICE_JAR = "/data/local/tmp/voicechanger-engine.jar"
     private const val LOG = "/data/local/tmp/voicechanger-engine.log"
-    private const val MAIN = "com.sbjbiz.voicechanger.engine.Main"
+    private const val PACKAGE_PART = "com.sbjbiz.voicechanger"
 
     suspend fun start(context: Context): Result<Unit> {
         val app = context.applicationContext
@@ -31,21 +31,31 @@ object EngineStarter {
             // Lets the app switch Wireless debugging on after a restart.
             append("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>/dev/null; ")
             // Checked after the copy: the staged file sits in shared storage.
-            append("cp '$staged' $DEVICE_JAR && chmod 644 $DEVICE_JAR && ")
-            append("[ \"\$(sha256sum $DEVICE_JAR | cut -d' ' -f1)\" = $hash ] && ")
+            append("cp '$staged' $DEVICE_JAR && chmod 644 $DEVICE_JAR || { echo copy-failed; exit 0; }; ")
+            append("[ \"\$(sha256sum $DEVICE_JAR | cut -d' ' -f1)\" = $hash ] || { echo hash-failed; exit 0; }; ")
+            // The class name goes in a variable: written out in full, the
+            // pkill above would match this very command line and kill it.
+            append("P=$PACKAGE_PART; ")
             append("VC_TOKEN=${Prefs.token(app)} ")
             append("VC_EFFECT=${Prefs.effect(app)} ")
             append("VC_SCOPE=${Prefs.scopeWire(app)} ")
             append("VC_HEAR=${if (Prefs.hear(app)) 1 else 0} ")
             append("VC_ON=${if (Prefs.on(app)) 1 else 0} ")
-            append("CLASSPATH=$DEVICE_JAR setsid nohup app_process / $MAIN ${EngineClient.PORT} ")
+            append("CLASSPATH=$DEVICE_JAR setsid nohup app_process / \${P}.engine.Main ${EngineClient.PORT} ")
             append("< /dev/null > $LOG 2>&1 & echo launched")
         }
         val out = Adb.run(app, command).getOrElse { error ->
             if (error is com.sbjbiz.voicechanger.adb.PairingLost) com.sbjbiz.voicechanger.Pairing.lost(app)
             return Result.failure(error)
         }
-        if (!out.contains("launched")) return Result.failure(IllegalStateException("The engine could not be copied: ${out.trim()}"))
+        if (!out.contains("launched")) {
+            val why = when {
+                out.contains("copy-failed") -> "The shell could not copy the engine."
+                out.contains("hash-failed") -> "The engine file was changed before it could run. Try again."
+                else -> "The shell gave no answer${if (out.isBlank()) "" else ": ${out.trim()}"}."
+            }
+            return Result.failure(IllegalStateException(why))
+        }
         repeat(32) {
             delay(250)
             if (EngineClient.current(app)) return Result.success(Unit)
