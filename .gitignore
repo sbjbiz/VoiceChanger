@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+engine/build/
+engine/voicechanger-engine.jar
+app/src/main/assets/voicechanger-engine.jar
+*.jks
+*.keystore
