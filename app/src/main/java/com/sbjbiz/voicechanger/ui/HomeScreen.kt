@@ -168,7 +168,10 @@ private fun StatusCard(
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(4.dp))
-                    Text(line, fontSize = 13.sp, lineHeight = 18.sp, color = Ink.Second)
+                    // Selectable, so an error can be copied and sent.
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(line, fontSize = 13.sp, lineHeight = 18.sp, color = Ink.Second)
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 VoiceSwitch(

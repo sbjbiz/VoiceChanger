@@ -24,7 +24,7 @@ object EngineClient {
     const val PORT = 41587
 
     /** The engine this app ships (Main.VERSION); an older one is replaced. */
-    const val VERSION = "2"
+    const val VERSION = "3"
 
     suspend fun send(context: Context, command: String, readMs: Int = 4000): String? = withContext(Dispatchers.IO) {
         runCatching {

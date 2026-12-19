@@ -23,7 +23,7 @@ public final class Main {
 
     static final String APP_PACKAGE = "com.sbjbiz.voicechanger";
     static final int DEFAULT_PORT = 41587;
-    static final String VERSION = "2";
+    static final String VERSION = "3";
 
     static volatile String token = "";
 
@@ -59,12 +59,21 @@ public final class Main {
         }
         String t = System.getenv("VC_TOKEN");
         token = t == null ? "" : t;
-        Engine.restore(System.getenv("VC_EFFECT"), System.getenv("VC_SCOPE"), System.getenv("VC_HEAR"), System.getenv("VC_ON"));
-
         final int bound = port;
         Thread acceptor = new Thread(() -> Server.acceptLoop(bound), "vc-acceptor");
         acceptor.setDaemon(true);
         acceptor.start();
+
+        // Off the main thread and after the server is up: registering the
+        // voice route can wait on the main looper, which only runs once
+        // Looper.loop() below has started. Run first, it hung the start.
+        String effect = System.getenv("VC_EFFECT");
+        String scope = System.getenv("VC_SCOPE");
+        String hear = System.getenv("VC_HEAR");
+        String on = System.getenv("VC_ON");
+        Thread restore = new Thread(() -> Engine.restore(effect, scope, hear, on), "vc-restore");
+        restore.setDaemon(true);
+        restore.start();
         Ln.i("voice changer engine " + VERSION + " listening on 127.0.0.1:" + port);
         Looper.loop();
     }

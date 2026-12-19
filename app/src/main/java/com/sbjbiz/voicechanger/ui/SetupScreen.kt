@@ -149,7 +149,9 @@ fun SetupScreen(
         }
         if (message != null) {
             Spacer(Modifier.height(20.dp))
-            Text(message, fontSize = 14.sp, lineHeight = 20.sp, color = if (state is PairState.Failed) Ink.Text else Ink.Second)
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(message, fontSize = 14.sp, lineHeight = 20.sp, color = if (state is PairState.Failed) Ink.Text else Ink.Second)
+            }
         }
     }
 }

@@ -56,12 +56,14 @@ object EngineStarter {
             }
             return Result.failure(IllegalStateException(why))
         }
-        repeat(32) {
+        repeat(60) {
             delay(250)
             if (EngineClient.current(app)) return Result.success(Unit)
         }
-        val log = Adb.run(app, "tail -n 20 $LOG").getOrDefault("")
-        return Result.failure(IllegalStateException("The engine did not start.\n${log.trim()}"))
+        val log = Adb.run(app, "tail -n 12 $LOG").getOrDefault("").trim()
+        return Result.failure(
+            IllegalStateException("The engine did not start. Its log: ${log.ifEmpty { "empty" }}"),
+        )
     }
 
     /** Stops the engine; the mic and the voice are released with it. */
