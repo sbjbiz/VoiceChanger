@@ -266,7 +266,10 @@ final class Engine {
                 }
             }
             if (added == 0) {
-                throw new IllegalStateException("none of the chosen apps is installed");
+                // "Only apps I choose" with none chosen, or none installed:
+                // route nothing, so every app keeps the real voice.
+                Ln.i("no chosen app installed, nothing routed");
+                return;
             }
         } else {
             int presetRule = ruleClass.getField("RULE_MATCH_ATTRIBUTE_CAPTURE_PRESET").getInt(null);
@@ -395,6 +398,9 @@ final class Engine {
     // --- the live microphone ---------------------------------------------------------
 
     private static void startCapture() {
+        if (track == null) {
+            return; // nothing routed, so nobody to speak to
+        }
         try {
             capture = Capture.start(track);
             Ln.i("live: mic on for " + livePackages);

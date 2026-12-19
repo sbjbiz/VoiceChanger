@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compiles the voice engine to a classes.dex jar that ships inside the APK as
-# an asset (same approach as JemRec's shellserver/build.sh).
+# an asset.
 set -euo pipefail
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ANDROID_PLATFORM="${ANDROID_PLATFORM:-36}"
@@ -25,6 +25,11 @@ public final class BuildConfig {
 EOF
 find "$HERE/src" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 "$JAVAC" --release 17 -nowarn -cp "$ANDROID_JAR" -d "$OUT/classes" "@$OUT/sources.txt"
+# Every voice on a test tone; fails the build if one breaks (check/FxCheck.java).
+mkdir -p "$OUT/check"
+"$JAVAC" --release 17 -nowarn -d "$OUT/check" "$HERE/src/com/sbjbiz/voicechanger/engine/Fx.java" \
+  "$HERE/check/com/sbjbiz/voicechanger/engine/FxCheck.java"
+"${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$OUT/check" com.sbjbiz.voicechanger.engine.FxCheck
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
 "$D8" --lib "$ANDROID_JAR" --min-api 31 --output "$JAR" @"$OUT/classes.txt"
 echo "built $JAR ($(wc -c < "$JAR" | tr -d ' ') bytes)"

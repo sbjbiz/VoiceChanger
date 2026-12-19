@@ -109,7 +109,7 @@ public final class FakeContext extends ContextWrapper {
             return null;
         }
 
-        // "semclipboard" is a Samsung-internal service
+        // "semclipboard" is a vendor-internal service
         // See:
         //  - <https://github.com/Genymobile/scrcpy/issues/6224>
         //  - <https://github.com/Genymobile/scrcpy/issues/6523>

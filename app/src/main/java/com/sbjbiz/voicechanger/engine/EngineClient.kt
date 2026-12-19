@@ -23,6 +23,9 @@ data class EngineStatus(
 object EngineClient {
     const val PORT = 41587
 
+    /** The engine this app ships (Main.VERSION); an older one is replaced. */
+    const val VERSION = "2"
+
     suspend fun send(context: Context, command: String, readMs: Int = 4000): String? = withContext(Dispatchers.IO) {
         runCatching {
             Socket().use { socket ->
@@ -36,7 +39,10 @@ object EngineClient {
         }.getOrNull()
     }
 
+    /** Any engine answering, current or left over from an older app version. */
     suspend fun running(context: Context): Boolean = send(context, "PING", 1500)?.startsWith("PONG") == true
+
+    suspend fun current(context: Context): Boolean = send(context, "PING", 1500) == "PONG $VERSION"
 
     suspend fun status(context: Context): EngineStatus? {
         val line = send(context, "STATUS", 1500) ?: return null

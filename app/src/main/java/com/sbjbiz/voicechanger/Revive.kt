@@ -1,18 +1,16 @@
 package com.sbjbiz.voicechanger
 
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.work.Constraints
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.WorkerParameters
-import com.sbjbiz.voicechanger.engine.EngineClient
 import com.sbjbiz.voicechanger.engine.EngineStarter
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * A restart ends the engine and turns Wireless debugging off. When the voice
@@ -22,35 +20,41 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         VoiceNotification.refresh(context)
-        if (Prefs.paired(context) && Prefs.on(context) && Prefs.startAfterRestart(context)) {
-            ReviveWorker.schedule(context)
+        if (Prefs.setupDone(context) && Prefs.on(context) && Prefs.startAfterRestart(context)) {
+            ReviveJob.schedule(context)
         }
     }
 }
 
-class ReviveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+/** Android's own job runner: waits for Wi-Fi, retries with back-off on failure. */
+class ReviveJob : JobService() {
+    private var work: Job? = null
+
+    override fun onStartJob(params: JobParameters): Boolean {
         val app = applicationContext
-        if (!Prefs.on(app) || !Prefs.paired(app)) return Result.success()
-        if (EngineClient.running(app)) return Result.success()
-        return if (EngineStarter.start(app).isSuccess) {
-            VoiceNotification.refresh(app)
-            Result.success()
-        } else if (runAttemptCount < 12) {
-            Result.retry()
-        } else {
-            Result.failure()
+        work = VoiceControl.scope.launch {
+            val ok = !Prefs.on(app) || EngineStarter.start(app).isSuccess
+            if (ok) VoiceNotification.refresh(app)
+            jobFinished(params, !ok)
         }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        work?.cancel()
+        return true
     }
 
     companion object {
+        private const val ID = 1
+
         fun schedule(context: Context) {
-            val request = OneTimeWorkRequestBuilder<ReviveWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
-                .setInitialDelay(20, TimeUnit.SECONDS)
-                .setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
+            val job = JobInfo.Builder(ID, ComponentName(context, ReviveJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setMinimumLatency(20_000)
+                .setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_LINEAR)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("revive", ExistingWorkPolicy.REPLACE, request)
+            context.getSystemService(JobScheduler::class.java).schedule(job)
         }
     }
 }

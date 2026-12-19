@@ -14,8 +14,7 @@ import java.lang.reflect.Field;
  * connection with app_process, so it runs as the shell user, which is what
  * lets it hand other apps a changed microphone. Listens on 127.0.0.1 only.
  *
- * The scrcpy pieces under com.genymobile.scrcpy come from scrcpy
- * (Apache-2.0) by way of JemRec.
+ * The pieces under com.genymobile.scrcpy come from scrcpy (Apache-2.0).
  */
 public final class Main {
 
@@ -24,7 +23,7 @@ public final class Main {
 
     static final String APP_PACKAGE = "com.sbjbiz.voicechanger";
     static final int DEFAULT_PORT = 41587;
-    static final String VERSION = "1";
+    static final String VERSION = "2";
 
     static volatile String token = "";
 

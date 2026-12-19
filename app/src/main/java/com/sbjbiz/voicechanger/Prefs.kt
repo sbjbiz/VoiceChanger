@@ -50,9 +50,10 @@ object Prefs {
     fun setStartAfterRestart(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean("after_restart", value).apply()
 
-    /** What the engine is sent as its scope: "all" or a comma list. */
+    /** What the engine is sent as its scope: "all", "none" or a comma list. */
     fun scopeWire(context: Context): String {
+        if (!onlyChosen(context)) return "all"
         val chosen = scope(context)
-        return if (!onlyChosen(context) || chosen.isEmpty()) "all" else chosen.sorted().joinToString(",")
+        return if (chosen.isEmpty()) "none" else chosen.sorted().joinToString(",")
     }
 }

@@ -168,11 +168,8 @@ private fun App(activity: MainActivity) {
         )
         Screen.SETTINGS -> {
             BackHandler { screen = Screen.HOME }
-            val installed = remember {
-                KnownApps.list.filter { (pkg, _) ->
-                    runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
-                }
-            }
+            var installed by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+            LaunchedEffect(Unit) { installed = RecordingApps.list(context) }
             SettingsScreen(
                 state = SettingsState(
                     onlyChosen = Prefs.onlyChosen(context),

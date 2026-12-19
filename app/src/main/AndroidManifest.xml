@@ -22,16 +22,12 @@
          user, only while another app records. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
 
+    <!-- To list installed apps that can record, for "Only apps I choose". -->
     <queries>
-        <package android:name="com.dts.freefireth" />
-        <package android:name="com.dts.freefiremax" />
-        <package android:name="com.tencent.ig" />
-        <package android:name="com.whatsapp" />
-        <package android:name="com.whatsapp.w4b" />
-        <package android:name="com.facebook.orca" />
-        <package android:name="com.imo.android.imoim" />
-        <package android:name="com.discord" />
-        <package android:name="org.telegram.messenger" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
@@ -74,6 +70,11 @@
         <receiver
             android:name=".ActionReceiver"
             android:exported="false" />
+
+        <service
+            android:name=".ReviveJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
             android:name=".BootReceiver"

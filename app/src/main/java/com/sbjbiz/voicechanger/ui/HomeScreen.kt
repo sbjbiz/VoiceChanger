@@ -22,9 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -88,7 +87,7 @@ fun HomeScreen(
                     .semantics { contentDescription = "Settings" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Settings, contentDescription = null, tint = Ink.Second, modifier = Modifier.size(22.dp))
+                Icon(painterResource(com.sbjbiz.voicechanger.R.drawable.ic_settings), contentDescription = null, tint = Ink.Second, modifier = Modifier.size(22.dp))
             }
         }
         StatusCard(state, appName, onToggle, onStartEngine)
@@ -254,4 +253,4 @@ private fun EffectTile(effect: Effect, isSelected: Boolean, modifier: Modifier, 
 fun appLabel(context: Context, pkg: String): String = runCatching {
     val pm = context.packageManager
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-}.getOrElse { com.sbjbiz.voicechanger.KnownApps.label(pkg) }
+}.getOrDefault(pkg.substringAfterLast('.'))

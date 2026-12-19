@@ -22,15 +22,17 @@ object EngineStarter {
 
     suspend fun start(context: Context): Result<Unit> {
         val app = context.applicationContext
-        if (EngineClient.running(app)) return Result.success(Unit)
+        if (EngineClient.current(app)) return Result.success(Unit)
         wirelessDebuggingOn(app)
-        val staged = runCatching { stage(app) }.getOrElse { return Result.failure(it) }
+        val (staged, hash) = runCatching { stage(app) }.getOrElse { return Result.failure(it) }
         val pkg = app.packageName
         val command = buildString {
             append("pkill -f '[c]om.sbjbiz.voicechanger.engine.Main'; ")
             // Lets the app switch Wireless debugging on after a restart.
             append("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>/dev/null; ")
+            // Checked after the copy: the staged file sits in shared storage.
             append("cp '$staged' $DEVICE_JAR && chmod 644 $DEVICE_JAR && ")
+            append("[ \"\$(sha256sum $DEVICE_JAR | cut -d' ' -f1)\" = $hash ] && ")
             append("VC_TOKEN=${Prefs.token(app)} ")
             append("VC_EFFECT=${Prefs.effect(app)} ")
             append("VC_SCOPE=${Prefs.scopeWire(app)} ")
@@ -39,11 +41,14 @@ object EngineStarter {
             append("CLASSPATH=$DEVICE_JAR setsid nohup app_process / $MAIN ${EngineClient.PORT} ")
             append("< /dev/null > $LOG 2>&1 & echo launched")
         }
-        val out = Adb.run(app, command).getOrElse { return Result.failure(it) }
+        val out = Adb.run(app, command).getOrElse { error ->
+            if (error is com.sbjbiz.voicechanger.adb.PairingLost) com.sbjbiz.voicechanger.Pairing.lost(app)
+            return Result.failure(error)
+        }
         if (!out.contains("launched")) return Result.failure(IllegalStateException("The engine could not be copied: ${out.trim()}"))
         repeat(32) {
             delay(250)
-            if (EngineClient.running(app)) return Result.success(Unit)
+            if (EngineClient.current(app)) return Result.success(Unit)
         }
         val log = Adb.run(app, "tail -n 20 $LOG").getOrDefault("")
         return Result.failure(IllegalStateException("The engine did not start.\n${log.trim()}"))
@@ -67,10 +72,14 @@ object EngineStarter {
         written
     }
 
-    private suspend fun stage(context: Context): String = withContext(Dispatchers.IO) {
+    /** Copies the jar where the shell can read it; returns its path and SHA-256. */
+    private suspend fun stage(context: Context): Pair<String, String> = withContext(Dispatchers.IO) {
         val dir = context.getExternalFilesDir(null) ?: error("No storage the shell can read the engine from.")
+        val bytes = context.assets.open(ASSET).use { it.readBytes() }
         val out = File(dir, ASSET)
-        context.assets.open(ASSET).use { input -> out.outputStream().use { input.copyTo(it) } }
-        out.absolutePath
+        out.writeBytes(bytes)
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        out.absolutePath to hash
     }
 }

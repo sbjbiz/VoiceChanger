@@ -5,7 +5,7 @@
 # Two repository secrets are needed:
 #   KEYSTORE_B64       the release keystore, base64-encoded
 #   KEYSTORE_PASSWORD  its password (the key's password is the same)
-# The same keystore as VoiceMagic works: its key alias is "voicemagic".
+# The key's alias is "voicechanger".
 name: release
 
 on:
@@ -44,7 +44,7 @@ jobs:
         env:
           VC_KEYSTORE: ${{ steps.keystore.outputs.path }}
           VC_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          VC_KEY_ALIAS: voicemagic
+          VC_KEY_ALIAS: voicechanger
           VC_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail

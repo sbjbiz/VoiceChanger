@@ -23,9 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,8 +40,8 @@ import androidx.compose.ui.unit.sp
 
 data class SettingsState(
     val onlyChosen: Boolean,
-    /** Installed apps from the known list: package to name. */
-    val apps: List<Pair<String, String>>,
+    /** Installed apps that use the mic, package to name; null while loading. */
+    val apps: List<Pair<String, String>>?,
     val chosen: Set<String>,
     val hear: Boolean,
     val engineRunning: Boolean,
@@ -80,7 +79,7 @@ fun SettingsScreen(
                     .semantics { contentDescription = "Back" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Ink.Text, modifier = Modifier.size(22.dp))
+                Icon(painterResource(com.sbjbiz.voicechanger.R.drawable.ic_back), contentDescription = null, tint = Ink.Text, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(4.dp))
             Text("Settings", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
@@ -92,9 +91,9 @@ fun SettingsScreen(
             Hairline()
             Choice("Only apps I choose", "Everything else hears your real voice", state.onlyChosen) { onOnlyChosen(true) }
             if (state.onlyChosen) {
-                if (state.apps.isEmpty()) {
+                if (state.apps.isNullOrEmpty()) {
                     Text(
-                        "None of the supported games or messengers are installed.",
+                        if (state.apps == null) "Finding apps that use the mic…" else "No installed app uses the mic.",
                         fontSize = 13.sp, color = Ink.Second,
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                     )
@@ -104,7 +103,8 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        for ((pkg, name) in state.apps) {
+                        // Chosen apps first, so they stay in view in a long list.
+                        for ((pkg, name) in state.apps.sortedByDescending { it.first in state.chosen }) {
                             Chip(name, pkg in state.chosen) { onChoose(pkg, it) }
                         }
                     }
@@ -143,9 +143,8 @@ fun SettingsScreen(
             modifier = Modifier.padding(start = 4.dp, top = 28.dp),
         )
         Text(
-            "Uses code from JemRec, scrcpy and libadb. Nothing you say leaves the phone.",
+            "Nothing you say leaves the phone.",
             fontSize = 13.sp,
-            lineHeight = 18.sp,
             color = Ink.Muted,
             modifier = Modifier.padding(start = 4.dp, top = 6.dp),
         )

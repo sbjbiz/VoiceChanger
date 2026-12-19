@@ -106,20 +106,3 @@ object Effects {
         (0.25 + 0.75 * abs(sin(i * 0.9) * kotlin.math.cos(i * 0.37 + 1))).toFloat()
     }
 }
-
-/** Apps people pick most for "only apps I choose"; shown when installed. */
-object KnownApps {
-    val list = listOf(
-        "com.dts.freefireth" to "Free Fire",
-        "com.dts.freefiremax" to "Free Fire MAX",
-        "com.tencent.ig" to "PUBG Mobile",
-        "com.whatsapp" to "WhatsApp",
-        "com.whatsapp.w4b" to "WhatsApp Business",
-        "com.facebook.orca" to "Messenger",
-        "com.imo.android.imoim" to "imo",
-        "com.discord" to "Discord",
-        "org.telegram.messenger" to "Telegram",
-    )
-
-    fun label(pkg: String): String = list.firstOrNull { it.first == pkg }?.second ?: pkg.substringAfterLast('.')
-}

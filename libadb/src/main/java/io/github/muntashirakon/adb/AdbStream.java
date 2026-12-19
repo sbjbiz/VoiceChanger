@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND (GPL-3.0-or-later OR Apache-2.0)
-// Changed by JemRec (1.14): libadb/PATCHES.md lists each change, and each is
-// marked PATCHED where it is made.
+// Changed from libadb-android 3.1.1 by JemRec: each change is marked PATCHED
+// where it is made.
 
 package io.github.muntashirakon.adb;
 

@@ -1,6 +1,6 @@
-// libadb by Muntashir Al-Islam (GPL-3.0-or-later OR Apache-2.0), vendored as
-// VoiceMagic and JemRec carry it. It pairs this phone with its own Wireless
-// debugging and opens the shell that starts the voice engine.
+// libadb by Muntashir Al-Islam (GPL-3.0-or-later OR Apache-2.0), kept here as
+// source. It pairs the phone with its own Wireless debugging and opens the
+// shell that starts the voice engine.
 plugins {
     id("com.android.library")
 }
@@ -23,7 +23,6 @@ android {
     }
 
     lint {
-        lintConfig = file("lint.xml")
         abortOnError = false
     }
 }

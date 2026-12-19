@@ -22,12 +22,16 @@ private class Manager(context: Context) : AbsAdbConnectionManager() {
     init {
         setApi(Build.VERSION.SDK_INT)
         setTimeout(10, TimeUnit.SECONDS)
+        setThrowOnUnauthorised(true)
     }
 
     override fun getPrivateKey(): PrivateKey = identity.privateKey
     override fun getCertificate(): Certificate = identity.certificate
     override fun getDeviceName(): String = "Voice Changer"
 }
+
+/** Android no longer trusts this app's key: setup has to pair again. */
+class PairingLost : Exception("Wireless debugging forgot this app. Pair it again.")
 
 /**
  * This phone's own Wireless debugging, reached over 127.0.0.1. It is only a
@@ -86,7 +90,14 @@ object Adb {
                     }, 30_000)
                 }
                 try {
-                    check(manager.connect(HOST, port)) { "Wireless debugging did not accept the connection." }
+                    val connected = try {
+                        manager.connect(HOST, port)
+                    } catch (e: io.github.muntashirakon.adb.AdbPairingRequiredException) {
+                        throw PairingLost()
+                    } catch (e: io.github.muntashirakon.adb.AdbAuthenticationFailedException) {
+                        throw PairingLost()
+                    }
+                    check(connected) { "Wireless debugging did not accept the connection." }
                     manager.openStream("exec:$command").use { stream ->
                         val input = stream.openInputStream()
                         val out = ByteArrayOutputStream()

@@ -16,17 +16,47 @@ final class Fx {
         "female", "male",
     };
 
-    static boolean known(String key) {
-        for (String k : KEYS) {
-            if (k.equals(key)) {
-                return true;
+    // Positions in KEYS. The effect is matched once per frame, then by number.
+    private static final int DEEP = 0;
+    private static final int HIGH = 1;
+    private static final int CHIPMUNK = 2;
+    private static final int GIANT = 3;
+    private static final int KID = 4;
+    private static final int MONSTER = 5;
+    private static final int ROBOT = 6;
+    private static final int ALIEN = 7;
+    private static final int GHOST = 8;
+    private static final int DEMON = 9;
+    private static final int ECHO = 10;
+    private static final int CAVE = 11;
+    private static final int HALL = 12;
+    private static final int UNDERWATER = 13;
+    private static final int RADIO = 14;
+    private static final int TELEPHONE = 15;
+    private static final int MEGAPHONE = 16;
+    private static final int BIT8 = 17;
+    private static final int WOBBLE = 18;
+    private static final int CHOIR = 19;
+    private static final int AUTOTUNE = 20;
+    private static final int FEMALE = 21;
+    private static final int MALE = 22;
+
+    static int id(String key) {
+        for (int i = 0; i < KEYS.length; i++) {
+            if (KEYS[i].equals(key)) {
+                return i;
             }
         }
-        return false;
+        return -1;
+    }
+
+    static boolean known(String key) {
+        return id(key) >= 0;
     }
 
     private final float rate;
     private String current = "";
+    private int which = -1;
     private long t;
 
     private PitchShifter shifter;
@@ -46,6 +76,7 @@ final class Fx {
 
     private void select(String key) {
         current = key;
+        which = id(key);
         t = 0;
         shifter = new PitchShifter((int) (rate / 25));
         shifter2 = new PitchShifter((int) (rate / 25));
@@ -56,47 +87,47 @@ final class Fx {
         filters = null;
         autoRatio = 1f;
         holdCount = 0;
-        switch (key) {
-            case "kid":
+        switch (which) {
+            case KID:
                 filters = new Biquad[] {Biquad.highPass(rate, 250f, 0.707f)};
                 break;
-            case "ghost":
+            case GHOST:
                 filters = new Biquad[] {Biquad.highPass(rate, 300f, 0.707f)};
                 reverb = new Reverb(rate);
                 break;
-            case "demon":
-            case "hall":
+            case DEMON:
+            case HALL:
                 reverb = new Reverb(rate);
                 break;
-            case "echo":
+            case ECHO:
                 delay = new Delay((int) (rate * 0.32f));
                 break;
-            case "cave":
+            case CAVE:
                 delay = new Delay((int) (rate * 0.16f));
                 filters = new Biquad[] {Biquad.lowPass(rate, 1800f, 0.707f)};
                 break;
-            case "underwater":
+            case UNDERWATER:
                 filters = new Biquad[] {Biquad.lowPass(rate, 500f, 0.707f), Biquad.lowPass(rate, 500f, 0.707f)};
                 break;
-            case "radio":
+            case RADIO:
                 filters = new Biquad[] {Biquad.highPass(rate, 450f, 0.707f), Biquad.highPass(rate, 450f, 0.707f),
                     Biquad.lowPass(rate, 2800f, 0.707f), Biquad.lowPass(rate, 2800f, 0.707f)};
                 break;
-            case "telephone":
+            case TELEPHONE:
                 filters = new Biquad[] {Biquad.highPass(rate, 400f, 0.707f), Biquad.highPass(rate, 400f, 0.707f),
                     Biquad.lowPass(rate, 3200f, 0.707f), Biquad.lowPass(rate, 3200f, 0.707f)};
                 break;
-            case "megaphone":
+            case MEGAPHONE:
                 filters = new Biquad[] {Biquad.highPass(rate, 700f, 0.707f), Biquad.highPass(rate, 700f, 0.707f),
                     Biquad.lowPass(rate, 3500f, 0.707f), Biquad.lowPass(rate, 3500f, 0.707f)};
                 break;
-            case "autotune":
+            case AUTOTUNE:
                 tracker = new PitchTracker(rate);
                 break;
-            case "female":
+            case FEMALE:
                 formant = new FormantShifter(rate, 1.55f, 1.15f);
                 break;
-            case "male":
+            case MALE:
                 formant = new FormantShifter(rate, 0.72f, 0.88f);
                 break;
             default:
@@ -105,7 +136,7 @@ final class Fx {
     }
 
     void process(String key, short[] s, int n) {
-        if (!key.equals(current)) {
+        if (!key.equals(current)) { // once per 10 ms frame
             select(key);
         }
         for (int i = 0; i < n; i++) {
@@ -118,83 +149,83 @@ final class Fx {
 
     private float sample(float x) {
         double sec = t / (double) rate;
-        switch (current) {
-            case "deep":
+        switch (which) {
+            case DEEP:
                 return shifter.next(x, 0.76f);
-            case "high":
+            case HIGH:
                 return shifter.next(x, 1.33f);
-            case "chipmunk":
+            case CHIPMUNK:
                 return shifter.next(x, 1.85f);
-            case "giant":
+            case GIANT:
                 return shifter.next(x, 0.5f) * 1.1f;
-            case "kid":
+            case KID:
                 return filters[0].next(shifter.next(x, 1.4f)) * 1.15f;
-            case "monster":
+            case MONSTER:
                 return drive(shifter.next(x, 0.6f), 2.4f) * 0.45f;
-            case "robot":
+            case ROBOT:
                 return (float) (x * Math.sin(2 * Math.PI * 55.0 * sec)) * 1.6f;
-            case "alien": {
+            case ALIEN: {
                 float ratio = (float) (1.25 * (1 + 0.04 * Math.sin(2 * Math.PI * 6.0 * sec)));
                 float y = shifter.next(x, ratio);
                 return (0.6f * y + 0.4f * (float) (y * Math.sin(2 * Math.PI * 400.0 * sec))) * 1.4f;
             }
-            case "ghost": {
+            case GHOST: {
                 float y = filters[0].next(shifter.next(x, 0.85f));
                 y *= (float) (0.6 + 0.4 * Math.sin(2 * Math.PI * 5.0 * sec));
                 return 0.5f * y + 0.6f * reverb.next(y);
             }
-            case "demon": {
+            case DEMON: {
                 float y = drive(shifter.next(x, 0.55f), 3f);
                 return (0.8f * y + 0.3f * reverb.next(y)) * 0.4f;
             }
-            case "echo": {
+            case ECHO: {
                 float d = delay.read();
                 delay.write(x + 0.45f * d);
                 return (x + 0.6f * d) * 0.55f;
             }
-            case "cave": {
+            case CAVE: {
                 float d = delay.read();
                 delay.write(x + 0.62f * filters[0].next(d));
                 return (0.8f * x + 0.7f * d) * 0.45f;
             }
-            case "hall":
+            case HALL:
                 return 0.7f * x + 0.45f * reverb.next(x);
-            case "underwater": {
+            case UNDERWATER: {
                 float ratio = (float) (1 + 0.03 * Math.sin(2 * Math.PI * 1.5 * sec));
                 float y = shifter.next(x, ratio);
                 return filters[1].next(filters[0].next(y)) * 1.4f;
             }
-            case "radio":
+            case RADIO:
                 return drive(chain(x), 4f) * 0.85f;
-            case "telephone": {
+            case TELEPHONE: {
                 float y = drive(chain(x), 2f);
                 return Math.round(y * 128f) / 128f;
             }
-            case "megaphone":
+            case MEGAPHONE:
                 return drive(chain(x), 6f) * 0.9f;
-            case "bit8": {
+            case BIT8: {
                 if (holdCount == 0) {
                     holdValue = Math.round(x * 8f) / 8f;
                 }
                 holdCount = (holdCount + 1) % 6;
                 return holdValue;
             }
-            case "wobble": {
+            case WOBBLE: {
                 float ratio = (float) (1 + 0.12 * Math.sin(2 * Math.PI * 0.8 * sec));
                 return shifter.next(x, ratio);
             }
-            case "choir":
+            case CHOIR:
                 return (0.5f * x + 0.35f * shifter.next(x, 0.7937f) + 0.35f * shifter2.next(x, 1.4983f)) * 1.35f;
-            case "autotune": {
+            case AUTOTUNE: {
                 float target = tracker.push(x);
                 if (target > 0f) {
                     autoRatio += (target - autoRatio) * 0.5f;
                 }
                 return shifter.next(x, autoRatio);
             }
-            case "female":
+            case FEMALE:
                 return formant.next(x) * 1.15f;
-            case "male":
+            case MALE:
                 return formant.next(x) * 0.45f;
             default:
                 return x;

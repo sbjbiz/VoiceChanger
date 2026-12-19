@@ -51,10 +51,21 @@ object Pairing {
         // Setup ends with the voice on and the mic still closed.
         if (!Prefs.setupDone(app)) Prefs.setOn(app, true)
         val started = EngineStarter.start(app)
-        if (started.isSuccess) Prefs.setSetupDone(app, true)
+        if (started.isSuccess) {
+            Prefs.setSetupDone(app, true)
+            app.stopService(android.content.Intent(app, PairingService::class.java))
+        }
         _state.value = if (started.isSuccess) PairState.Done
         else PairState.Failed(started.exceptionOrNull()?.message ?: "The engine did not start.")
         VoiceControl.touched(app)
+    }
+
+    /** Android forgot the pairing: back to setup. */
+    fun lost(context: Context) {
+        Prefs.setPaired(context, false)
+        Prefs.setSetupDone(context, false)
+        _state.value = PairState.Idle
+        VoiceControl.touched(context)
     }
 
     fun reset() {
